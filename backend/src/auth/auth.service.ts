@@ -18,6 +18,7 @@ export class AuthService {
     private readonly jwtService: JwtService
   ) {}
 
+  /** Register a new user, enforce unique username, and issue JWT. */
   async register(dto: RegisterDto) {
     const usersRepository = this.databaseService.usersRepository;
     const normalizedUsername = dto.username.toLowerCase();
@@ -61,6 +62,7 @@ export class AuthService {
     }
   }
 
+  /** Authenticate username/password and issue JWT on success. */
   async login(dto: LoginDto) {
     const usersRepository = this.databaseService.usersRepository;
     const normalizedUsername = dto.username.toLowerCase();
@@ -84,6 +86,7 @@ export class AuthService {
     };
   }
 
+  /** Return current user profile from JWT subject id. */
   async me(userId: string) {
     const usersRepository = this.databaseService.usersRepository;
 
@@ -102,6 +105,7 @@ export class AuthService {
     return this.toUserResponse(user);
   }
 
+  /** Sign compact JWT token consumed by frontend auth interceptor. */
   private async signToken(user: UserEntity): Promise<string> {
     return this.jwtService.signAsync({
       sub: user._id.toHexString(),
@@ -109,6 +113,7 @@ export class AuthService {
     });
   }
 
+  /** Map DB user entity to safe API response payload. */
   private toUserResponse(user: UserEntity) {
     return {
       id: user._id.toHexString(),

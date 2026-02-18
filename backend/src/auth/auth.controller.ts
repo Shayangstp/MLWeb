@@ -17,18 +17,21 @@ import { CurrentUser, JwtUser } from '../common/decorators/current-user.decorato
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  /** Create user account and return JWT token payload. */
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
+  /** Authenticate credentials and return JWT token payload. */
   @Post('login')
   @HttpCode(HttpStatus.OK)
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
   }
 
+  /** Return profile for currently authenticated JWT subject. */
   @Get('me')
   @UseGuards(JwtAuthGuard)
   me(@CurrentUser() user: JwtUser) {

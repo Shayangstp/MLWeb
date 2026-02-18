@@ -12,6 +12,7 @@ import { DatabaseService } from '../database/database.service';
 export class JobsService {
   constructor(private readonly databaseService: DatabaseService) {}
 
+  /** Create a new queued job after file upload is persisted on disk. */
   async createQueuedJob(input: {
     userId: string;
     originalFilename: string;
@@ -41,6 +42,7 @@ export class JobsService {
     return this.toResponse(created);
   }
 
+  /** Return jobs for authenticated user, newest first. */
   async listUserJobs(userId: string) {
     const jobsRepository = this.databaseService.jobsRepository;
 
@@ -52,6 +54,7 @@ export class JobsService {
     return jobs.map((job) => this.toResponse(job));
   }
 
+  /** Return a single job when the requester owns it. */
   async getUserJobById(jobId: string, userId: string) {
     const jobsRepository = this.databaseService.jobsRepository;
 
@@ -72,6 +75,7 @@ export class JobsService {
     return this.toResponse(job);
   }
 
+  /** Normalize DB document shape to stable API contract. */
   private toResponse(job: JobEntity) {
     return {
       id: job._id.toHexString(),

@@ -12,6 +12,7 @@ import { DatabaseService } from '../database/database.service';
 
 @Injectable()
 export class WorkerService implements OnModuleInit, OnModuleDestroy {
+  /** Prevent overlapping ticks inside one process. */
   private readonly logger = new Logger(WorkerService.name);
   private running = false;
   private timer: NodeJS.Timeout | null = null;
@@ -22,6 +23,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit() {
+    // Create lock row once and recover interrupted jobs before polling starts.
     await this.ensureGlobalLockRow();
     await this.recoverStaleJobs();
 
@@ -38,6 +40,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async handleTick() {
+    // Worker loop can be toggled off via env for tests or troubleshooting.
     const enabled = this.configService.get<string>('WORKER_ENABLED', 'true');
     if (enabled !== 'true') {
       return;
@@ -54,6 +57,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     this.running = true;
 
     const lockToken = randomUUID();
+    // Global lock prevents multiple backend replicas from claiming jobs simultaneously.
     const acquired = await this.acquireGlobalLock(lockToken);
     if (!acquired) {
       this.running = false;
@@ -73,6 +77,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Ensure singleton global lock document exists in worker_locks. */
   private async ensureGlobalLockRow() {
     const locksRepository = this.databaseService.workerLocksRepository;
     const now = new Date();
@@ -90,6 +95,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Requeue processing jobs whose lock expired after crash/restart. */
   private async recoverStaleJobs() {
     const jobsRepository = this.databaseService.jobsRepository;
     const now = new Date();
@@ -110,6 +116,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  /** Atomically acquire global lock when current lock is expired. */
   private async acquireGlobalLock(lockToken: string) {
     const locksRepository = this.databaseService.workerLocksRepository;
     const now = new Date();
@@ -135,6 +142,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     return Boolean(updated && updated.lockToken === lockToken);
   }
 
+  /** Release global lock token after one tick completes. */
   private async releaseGlobalLock(lockToken: string) {
     const locksRepository = this.databaseService.workerLocksRepository;
     const now = new Date();
@@ -153,6 +161,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
+  /** Atomically claim exactly one queued job and mark it processing. */
   private async claimOneQueuedJob() {
     const jobsRepository = this.databaseService.jobsRepository;
     const now = new Date();
@@ -184,6 +193,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     return updated ? (updated as JobEntity) : null;
   }
 
+  /** Call external ML service and persist terminal or retry state. */
   private async processJob(job: JobEntity) {
     const jobsRepository = this.databaseService.jobsRepository;
     const mlWorkerUrl = this.configService.get<string>(

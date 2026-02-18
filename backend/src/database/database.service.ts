@@ -7,11 +7,13 @@ import { WorkerLockEntity } from '../entities/worker-lock.entity';
 
 @Injectable()
 export class DatabaseService implements OnModuleInit, OnModuleDestroy {
+  /** Shared TypeORM data source used across auth/jobs/worker modules. */
   private dataSource!: DataSource;
 
   constructor(private readonly configService: ConfigService) {}
 
   async onModuleInit() {
+    // Initialize a single MongoDB connection for the whole backend process.
     this.dataSource = new DataSource({
       type: 'mongodb',
       url: this.configService.get<string>('MONGO_URI', 'mongodb://localhost:27017/mlweb'),
@@ -23,6 +25,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy() {
+    // Ensure the DB connection is closed during graceful shutdown.
     if (this.dataSource?.isInitialized) {
       await this.dataSource.destroy();
     }
