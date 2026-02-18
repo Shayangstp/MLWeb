@@ -1,0 +1,46 @@
+version: '3.9'
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: mlweb-mongo
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo_data:/data/db
+
+  ml-worker:
+    build:
+      context: ./ml_worker
+    container_name: mlweb-ml-worker
+    ports:
+      - '8000:8000'
+
+  backend:
+    build:
+      context: ./backend
+    container_name: mlweb-backend
+    ports:
+      - '3000:3000'
+    env_file:
+      - ./backend/.env.example
+    depends_on:
+      - mongo
+      - ml-worker
+    volumes:
+      - uploads:/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: mlweb-frontend
+    ports:
+      - '5173:5173'
+    env_file:
+      - ./frontend/.env.example
+    depends_on:
+      - backend
+
+volumes:
+  mongo_data:
+  uploads:
