@@ -3,8 +3,7 @@ SHELL := /bin/bash
 .PHONY: dev prod down urls
 
 dev:
-	@echo "Starting backend and frontend locally (ml_worker run separately)."
-	@echo "Run ml_worker separately: uvicorn ml_worker.main:app --host 0.0.0.0 --port 8000"
+	@echo "Run ml_worker: uvicorn ml_worker.main:app --host 0.0.0.0 --port 8000"
 	(cd backend && npm start) & \
 	(cd frontend && npm run dev) & \
 	wait

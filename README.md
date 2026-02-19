@@ -1,82 +1,113 @@
 # MLWeb
 
-MLWeb is a full-stack file-processing app:
-- `frontend` (Vite + React)
-- `backend` (NestJS + MongoDB + TypeORM runtime)
-- `ml_worker` (FastAPI long-running inference simulation)
+A full-stack file-processing application where authenticated users upload files and track ML inference jobs through their lifecycle.
 
-## Environment Modes
+**Stack:** Vite + React · NestJS · MongoDB · FastAPI · Docker Compose
 
-- `./.env.dev`: local development values (localhost URLs)
-- `./.env.prod`: docker/container values (service-name URLs)
-- `./.env`: default values used by `docker compose` (production-style)
+---
 
-Standardized variables:
-- `FRONTEND_PORT`, `BACKEND_PORT`, `ML_WORKER_PORT`
-- `BACKEND_URL`, `ML_WORKER_URL`, `VITE_API_BASE_URL`
+## Quickstart
 
-## Run Dev (No Docker)
-
-Keep these commands (unchanged):
-
-```bash
-# terminal 1 - ml worker
-uvicorn ml_worker.main:app --host 0.0.0.0 --port 8000
-
-# terminal 2 - backend
-cd backend
-npm start
-
-# terminal 3 - frontend
-cd frontend
-npm run dev
-```
-
-Dev URLs:
-- Frontend: `http://localhost:5173`
-- Backend: `http://localhost:3000`
-- ML worker: `http://localhost:8000`
-
-## Run Prod (Docker Compose)
+**Prerequisites:** Docker and Docker Compose installed.
 
 ```bash
 docker compose up --build
 ```
 
-Prod URLs:
-- Frontend: `http://localhost:5173`
-- Backend: `http://localhost:3000`
-- ML worker: `http://localhost:8000`
+or
 
-Stop and clean:
+```bash
+make prod
+```
+
+Then open **http://localhost:8080** in your browser.
+
+| Service     | URL                            |
+| ----------- | ------------------------------ |
+| Frontend    | http://localhost:8080          |
+| Backend API | http://localhost:3000/api      |
+| API Docs    | http://localhost:3000/api/docs |
+| ML Worker   | http://localhost:8000          |
 
 ```bash
 docker compose down -v
 ```
 
-## Root Developer Commands
+---
 
-A root `Makefile` is included:
+## Running Tests
+
+### Backend (NestJS — Jest)
 
 ```bash
-make dev   # start backend + frontend locally (run ml_worker separately)
-make prod  # docker compose up --build
-make down  # docker compose down -v
-make urls  # print service URLs
+cd backend
+npm ci
+npm test           # unit tests + e2e tests
 ```
 
-## Networking Notes
+### Frontend (React — Vitest)
 
-- Frontend uses `VITE_API_BASE_URL`.
-  - Dev default: `http://localhost:3000/api`
-  - Docker default: `/api` (nginx in frontend container proxies to backend service)
-- Backend uses `ML_WORKER_URL`.
-  - Dev: `http://localhost:8000`
-  - Docker: `http://ml-worker:8000`
-- Backend CORS is controlled with `CORS_ORIGIN` (supports comma-separated origins).
+> Requires **Node.js 20+**
 
-## End-to-End Smoke Test
+```bash
+cd frontend
+npm ci
+npm test           # unit tests
+```
 
-1. Open frontend URL and register/login.
-2. Upload a file on `/jobs`.
-3. Confirm job appears as `queued` -> `processing` -> `succeeded` or `failed`.
+---
+
+## Running Lint
+
+```bash
+# backend
+cd backend && npm run lint
+
+# frontend
+cd frontend && npm run lint
+```
+
+---
+
+## Local Development (No Docker)
+
+Requires Node.js 20+, Python 3.11+, and a local MongoDB instance.
+
+```bash
+# ML worker
+cd ml_worker
+pip install fastapi uvicorn
+uvicorn main:app --host 0.0.0.0 --port 8000
+
+# Backend
+cd backend
+cp ../.env.dev .env
+npm ci
+npm run start:dev
+
+# Frontend
+cd frontend
+npm ci
+npm run dev
+```
+
+or
+
+```bash
+make dev
+```
+
+Dev URLs: frontend `http://localhost:5173` · backend `http://localhost:3000` · ML worker `http://localhost:8000`
+
+---
+
+## Project Structure
+
+```
+mlweb/
+├── backend/        # NestJS API — auth, file upload, job queue, worker loop
+├── frontend/       # React SPA — upload UI, job list with live polling
+├── ml_worker/      # FastAPI
+├── docker-compose.yml
+└── Makefile        # make prod / make dev / make down
+```
