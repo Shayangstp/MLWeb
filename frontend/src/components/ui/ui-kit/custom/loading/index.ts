@@ -1,6 +1,0 @@
-export { Loading } from './loading'
-export { FloatLoading } from './FloatLoading'
-export { FormSkeltonLoader } from './FormSkeltonLoader'
-export { InputSkeltonLoader } from './InputSkeltonLoader'
-export { TableSkeletonLoader } from './TableSkeletonLoader'
-export { QuickTableSkeletonLoader } from './QuickTableSkeletonLoader'
