@@ -88,3 +88,26 @@ Tests use:
 npm run lint
 npm run build
 ```
+
+## 6) Migrations (migrate-mongo)
+Run from `backend/`:
+
+```bash
+npm run db:migrate:status
+npm run db:migrate:up
+npm run db:migrate:down
+```
+
+Create a new migration:
+
+```bash
+npm run db:migrate:create -- <migration-name>
+```
+
+Docker Compose (service name `backend`, DB host `mongo`):
+
+```bash
+docker compose run --rm backend npm run db:migrate:status
+docker compose run --rm backend npm run db:migrate:up
+docker compose run --rm backend npm run db:migrate:down
+```

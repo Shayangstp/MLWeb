@@ -7,25 +7,29 @@ import { WorkerLockEntity } from "../entities/worker-lock.entity";
 
 @Injectable()
 export class DatabaseService implements OnModuleInit, OnModuleDestroy {
-  /** Shared TypeORM data source used across auth/jobs/worker modules. */
+  // shared TypeORM data source
   private dataSource!: DataSource;
 
   constructor(private readonly configService: ConfigService) {}
 
   async onModuleInit() {
-    // init MongoDB connection
+    const mongoUri = this.configService.get<string>("MONGO_URI", "mongodb://localhost:27017/mlweb");
+    const nodeEnv = this.configService.get<string>("NODE_ENV", "development");
+    const dbSynchronize = this.configService.get<string>("DB_SYNCHRONIZE", "false");
+    const shouldSynchronize = nodeEnv !== "production" && dbSynchronize === "true";
+
+    // mongo connection
     this.dataSource = new DataSource({
       type: "mongodb",
-      url: this.configService.get<string>("MONGO_URI", "mongodb://localhost:27017/mlweb"),
+      url: mongoUri,
       entities: [UserEntity, JobEntity, WorkerLockEntity],
-      synchronize: false,
+      synchronize: shouldSynchronize,
     });
 
     await this.dataSource.initialize();
   }
 
   async onModuleDestroy() {
-    // Ensure the DB connection is closed during graceful shutdown.
     if (this.dataSource?.isInitialized) {
       await this.dataSource.destroy();
     }
