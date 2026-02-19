@@ -1,26 +1,34 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { AppShell } from '../components/layout/app-shell';
-import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { getJobs, uploadJob } from '../lib/jobs-api';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { AppShell } from "../components/layout/app-shell";
+import { Button } from "../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { getJobs, uploadJob } from "../lib/jobs-api";
 
+/**
+ * Authenticated job console:
+ * - submit file uploads
+ * - poll user jobs every 3s
+ * - show status/retry/error evolution from backend worker pipeline
+ */
 export function JobsPage() {
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
 
   const jobsQuery = useQuery({
-    queryKey: ['jobs'],
+    queryKey: ["jobs"],
     queryFn: getJobs,
-    refetchInterval: 3000
+    refetchInterval: 3000,
   });
+
+  console.log(jobsQuery.data);
 
   const uploadMutation = useMutation({
     mutationFn: uploadJob,
     onSuccess: async () => {
       setFile(null);
-      await queryClient.invalidateQueries({ queryKey: ['jobs'] });
-    }
+      await queryClient.invalidateQueries({ queryKey: ["jobs"] });
+    },
   });
 
   return (
@@ -49,7 +57,7 @@ export function JobsPage() {
                 }}
               />
               <Button type="submit" disabled={!file || uploadMutation.isPending}>
-                {uploadMutation.isPending ? 'Uploading...' : 'Upload'}
+                {uploadMutation.isPending ? "Uploading..." : "Upload"}
               </Button>
             </form>
             {uploadMutation.isError ? (

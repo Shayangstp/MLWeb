@@ -3,12 +3,14 @@
 ## 1. System Overview
 
 MLWeb is designed as an asynchronous, fault-tolerant processing pipeline:
+
 - **Frontend** handles user interaction (auth, upload, job visibility).
 - **Backend** is the source of truth for identity, job state, and orchestration.
 - **ML Worker** executes heavy processing independently.
 - **MongoDB** stores durable job and auth state.
 
 This split isolates concerns:
+
 - UI remains responsive.
 - API enforces access control and state transitions.
 - Worker logic can evolve independently from API and UI.
@@ -16,18 +18,21 @@ This split isolates concerns:
 ## 2. Architectural Boundaries
 
 ### Frontend
+
 - Uses **relative `/api`** URLs only.
 - Uses **Axios** for transport and **React Query** for server-state lifecycle (fetch/cache/refetch/poll).
 - Uses route protection and cookie-backed token session.
 - Treats backend as authoritative state; local state is view-oriented only.
 
 ### Backend
+
 - NestJS modules: `auth`, `jobs`, `worker`, `database`.
 - DTO validation at boundaries (`class-validator`) to reject malformed input early.
 - JWT guard provides endpoint-level identity context.
 - TypeORM entities represent collections and indexes.
 
 ### Worker
+
 - Runs as an internal scheduler loop.
 - Owns queue consumption semantics and state transitions.
 - Performs external ML call and writes results back.
@@ -35,15 +40,18 @@ This split isolates concerns:
 ## 3. Data Model and Index Strategy
 
 ### users
+
 - Unique index on `username` guarantees idempotent identity keying.
 - Passwords are stored as bcrypt hashes only.
 
 ### jobs
+
 - `(userId, createdAt desc)` optimizes user dashboard history reads.
 - `(status, createdAt)` optimizes queue scanning by status and age.
 - `(lockUntil)` supports stale-lock detection and recovery workflows.
 
 ### worker_locks
+
 - Single logical global lock key controls worker critical section.
 
 ## 4. Authentication and Session Model
@@ -56,22 +64,27 @@ This split isolates concerns:
 ## 5. Job Processing State Machine
 
 ### States
+
 - `queued`: ready for worker claim.
 - `processing`: actively handled by a worker with job lock token + timeout.
 - `succeeded`: terminal success.
 - `failed`: terminal failure after max retries.
 
 ### Transition Mechanics
+
 1. Worker acquires **global lock** (atomic conditional update on expiry).
 2. Worker atomically claims exactly one queued job (`queued -> processing`).
 3. Worker calls ML service.
 4. On success: mark `succeeded` and clear lock fields.
 5. On failure:
+
 - if attempts remain: revert to `queued` with `lastError`.
 - else: mark `failed`.
+
 6. Worker releases global lock.
 
 ### Recovery Path
+
 - On service startup, stale processing jobs (`lockUntil < now`) are moved back to `queued` with recovery message.
 - Prevents indefinite stuck jobs from crashes or restarts.
 
@@ -102,14 +115,17 @@ This split isolates concerns:
 ## 9. Local and CI Quality Gates
 
 ### Backend
+
 - `npm run lint`
 - `npm run test` (e2e with `mongodb-memory-server` and mocked ML worker)
 
 ### Frontend
+
 - `npm run lint`
 - `npm run build`
 
 ### CI
+
 - Runs on push and pull request.
 - Uses Node 20.
 - Caches npm dependencies per package lockfile.
@@ -124,3 +140,12 @@ This split isolates concerns:
 - Indexes align with query patterns.
 - Frontend never hardcodes absolute backend URLs in dev flow.
 - CI reflects required lint/test/build gates.
+
+## ML worker
+
+# Run ml-worker locally in a Docker container
+
+docker build -t ml-worker ./ml_worker
+pip install -i https://mirror-pypi.runflare.com/simple fastapi uvicorn
+docker run -d -p 8000:8000 --name ml-worker ml-worker
+uvicorn ml_worker.main:app --host 0.0.0.0 --port 8000

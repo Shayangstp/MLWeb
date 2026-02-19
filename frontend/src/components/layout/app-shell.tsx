@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../providers/auth-provider';
 import { Button } from '../ui/button';
 
+/** Shared authenticated page shell with profile and logout control. */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const { username, logout } = useAuth();

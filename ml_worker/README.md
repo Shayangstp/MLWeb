@@ -1,3 +1,12 @@
-# ML Worker
+# ML Worker (Provided Black-Box)
 
-Placeholder ML worker service build context. Business logic intentionally omitted.
+This service simulates long-running ML inference.
+
+Contract:
+- `POST /process`
+- ~30s processing delay
+- Random response:
+  - success: `200` with `{ "status": "done" }`
+  - failure: `500` with `{ "error": "processing failed" }`
+
+This component is treated as external and should not be modified for business logic.
