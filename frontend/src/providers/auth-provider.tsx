@@ -1,11 +1,5 @@
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-  type ReactNode
-} from 'react';
-import { clearAuthCookies, getAuthToken, getAuthUsername, setAuthCookies } from '../lib/cookies';
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { clearAuthCookies, getAuthToken, getAuthUsername, setAuthCookies } from "../lib/cookies";
 
 interface AuthContextValue {
   token: string | null;
@@ -17,10 +11,6 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-/**
- * Central auth state provider.
- * Mirrors cookie state into React context for routing and UI decisions.
- */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(getAuthToken());
   const [username, setUsername] = useState<string | null>(getAuthUsername());
@@ -39,19 +29,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearAuthCookies();
         setToken(null);
         setUsername(null);
-      }
+      },
     }),
-    [token, username]
+    [token, username],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-/** Access auth context from pages/layouts/hooks. */
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
+    throw new Error("useAuth must be used within AuthProvider");
   }
 
   return context;

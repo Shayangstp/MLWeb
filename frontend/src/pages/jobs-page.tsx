@@ -5,12 +5,6 @@ import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { getJobs, uploadJob } from "../lib/jobs-api";
 
-/**
- * Authenticated job console:
- * - submit file uploads
- * - poll user jobs every 3s
- * - show status/retry/error evolution from backend worker pipeline
- */
 export function JobsPage() {
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
@@ -20,8 +14,6 @@ export function JobsPage() {
     queryFn: getJobs,
     refetchInterval: 3000,
   });
-
-  console.log(jobsQuery.data);
 
   const uploadMutation = useMutation({
     mutationFn: uploadJob,
