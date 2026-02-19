@@ -1,33 +1,29 @@
-import {
-  BadRequestException,
-  Injectable,
-  UnauthorizedException
-} from '@nestjs/common';
-import { ObjectId } from 'mongodb';
-import * as bcrypt from 'bcrypt';
-import { JwtService } from '@nestjs/jwt';
-import { UserEntity } from '../entities/user.entity';
-import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
-import { DatabaseService } from '../database/database.service';
+import { BadRequestException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { ObjectId } from "mongodb";
+import * as bcrypt from "bcrypt";
+import { JwtService } from "@nestjs/jwt";
+import { UserEntity } from "../entities/user.entity";
+import { LoginDto } from "./dto/login.dto";
+import { RegisterDto } from "./dto/register.dto";
+import { DatabaseService } from "../database/database.service";
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly databaseService: DatabaseService,
-    private readonly jwtService: JwtService
+    private readonly jwtService: JwtService,
   ) {}
 
-  /** Register a new user, enforce unique username, and issue JWT. */
+  //Register
   async register(dto: RegisterDto) {
     const usersRepository = this.databaseService.usersRepository;
     const normalizedUsername = dto.username.toLowerCase();
     const existingUser = await usersRepository.findOne({
-      where: { username: normalizedUsername }
+      where: { username: normalizedUsername },
     });
 
     if (existingUser) {
-      throw new BadRequestException('username already exists');
+      throw new BadRequestException("username already exists");
     }
 
     const now = new Date();
@@ -36,89 +32,90 @@ export class AuthService {
     const user = usersRepository.create({
       username: normalizedUsername,
       passwordHash,
-      createdAt: now
+      createdAt: now,
     });
 
     try {
       const insertResult = await usersRepository.insertOne(user);
       const createdUser = await usersRepository.findOneBy({
-        _id: insertResult.insertedId
+        _id: insertResult.insertedId,
       });
 
       if (!createdUser) {
-        throw new BadRequestException('failed to create user');
+        throw new BadRequestException("failed to create user");
       }
 
       const token = await this.signToken(createdUser);
       return {
         accessToken: token,
-        user: this.toUserResponse(createdUser)
+        user: this.toUserResponse(createdUser),
       };
     } catch (error) {
-      if (error instanceof Error && error.message.includes('E11000')) {
-        throw new BadRequestException('username already exists');
+      if (error instanceof Error && error.message.includes("E11000")) {
+        throw new BadRequestException("username already exists");
       }
       throw error;
     }
   }
 
-  /** Authenticate username/password and issue JWT on success. */
+  //login
   async login(dto: LoginDto) {
     const usersRepository = this.databaseService.usersRepository;
     const normalizedUsername = dto.username.toLowerCase();
     const user = await usersRepository.findOne({
-      where: { username: normalizedUsername }
+      where: { username: normalizedUsername },
     });
 
     if (!user) {
-      throw new UnauthorizedException('invalid credentials');
+      throw new UnauthorizedException("invalid credentials");
     }
 
     const passwordMatch = await bcrypt.compare(dto.password, user.passwordHash);
     if (!passwordMatch) {
-      throw new UnauthorizedException('invalid credentials');
+      throw new UnauthorizedException("invalid credentials");
     }
 
     const token = await this.signToken(user);
     return {
       accessToken: token,
-      user: this.toUserResponse(user)
+      user: this.toUserResponse(user),
     };
   }
 
-  /** Return current user profile from JWT subject id. */
+  //profile
   async me(userId: string) {
     const usersRepository = this.databaseService.usersRepository;
 
+    
     if (!ObjectId.isValid(userId)) {
-      throw new UnauthorizedException('invalid user token');
+      throw new UnauthorizedException("invalid user token");
     }
 
     const user = await usersRepository.findOneBy({
-      _id: new ObjectId(userId)
+      _id: new ObjectId(userId),
     });
 
     if (!user) {
-      throw new UnauthorizedException('user not found');
+      throw new UnauthorizedException("user not found");
     }
 
     return this.toUserResponse(user);
   }
 
-  /** Sign compact JWT token consumed by frontend auth interceptor. */
+  //Sign compact JWT token
   private async signToken(user: UserEntity): Promise<string> {
     return this.jwtService.signAsync({
       sub: user._id.toHexString(),
-      username: user.username
+      username: user.username,
     });
   }
 
-  /** Map DB user entity to safe API response payload. */
+  //Map DB user entity
   private toUserResponse(user: UserEntity) {
     return {
       id: user._id.toHexString(),
       username: user.username,
-      createdAt: user.createdAt
+      createdAt: user.createdAt,
     };
   }
 }

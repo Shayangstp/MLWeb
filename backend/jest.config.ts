@@ -5,7 +5,12 @@ const config: Config = {
   rootDir: '.',
   testRegex: '.*\\.e2e-spec\\.ts$',
   transform: {
-    '^.+\\.(t|j)s$': 'ts-jest'
+    '^.+\\.(t|j)s$': [
+      'ts-jest',
+      {
+        tsconfig: 'tsconfig.spec.json'
+      }
+    ]
   },
   collectCoverageFrom: ['src/**/*.ts'],
   coverageDirectory: './coverage',

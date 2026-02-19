@@ -7,6 +7,7 @@ import { JobEntity } from '../src/entities/job.entity';
 import { DatabaseService } from '../src/database/database.service';
 import { WorkerService } from '../src/worker/worker.service';
 
+
 const request = require('supertest');
 const nock = require('nock');
 
