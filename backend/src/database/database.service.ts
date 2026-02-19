@@ -13,7 +13,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly configService: ConfigService) {}
 
   async onModuleInit() {
-    const mongoUri = this.configService.get<string>("MONGO_URI", "mongodb://localhost:27017/mlweb");
+    const mongoUri = this.configService.get<string>("MONGO_URI", "mongodb://mongo:27017/mlweb");
     const nodeEnv = this.configService.get<string>("NODE_ENV", "development");
     const dbSynchronize = this.configService.get<string>("DB_SYNCHRONIZE", "false");
     const shouldSynchronize = nodeEnv !== "production" && dbSynchronize === "true";

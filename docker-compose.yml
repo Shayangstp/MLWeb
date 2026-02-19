@@ -1,44 +1,78 @@
 services:
   mongo:
     image: mongo:7
-    container_name: mlweb-mongo
+    restart: unless-stopped
     ports:
-      - '27017:27017'
+      - "27018:27017"
     volumes:
       - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - mlweb-network
 
   ml-worker:
     build:
       context: ./ml_worker
-    container_name: mlweb-ml-worker
+      dockerfile: Dockerfile
+    restart: unless-stopped
     ports:
-      - '8000:8000'
+      - "8000:8000"
+    networks:
+      - mlweb-network
 
   backend:
     build:
       context: ./backend
-    container_name: mlweb-backend
-    ports:
-      - '3000:3000'
+      dockerfile: Dockerfile
+    restart: unless-stopped
     env_file:
-      - ./backend/.env.example
+      - ./backend/.env
     depends_on:
-      - mongo
-      - ml-worker
+      mongo:
+        condition: service_healthy
+      ml-worker:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      BACKEND_PORT: 3000
+      MONGO_URI: mongodb://mongo:27017/mlweb
+      ML_WORKER_URL: http://ml-worker:8000
+      JWT_SECRET: ${JWT_SECRET:-change-me}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      CORS_ORIGIN: http://localhost:8080
+      DB_SYNCHRONIZE: "false"
+    ports:
+      - "3000:3000"
     volumes:
-      - uploads:/uploads
+      - uploads:/app/uploads
+    networks:
+      - mlweb-network
 
   frontend:
     build:
       context: ./frontend
-    container_name: mlweb-frontend
-    ports:
-      - '5173:5173'
-    env_file:
-      - ./frontend/.env.example
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+    restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_started
+    ports:
+      - "8080:80"
+    networks:
+      - mlweb-network
 
 volumes:
   mongo_data:
   uploads:
+
+networks:
+  mlweb-network:
+    driver: bridge

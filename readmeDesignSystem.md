@@ -146,6 +146,10 @@ This split isolates concerns:
 # Run ml-worker locally in a Docker container
 
 docker build -t ml-worker ./ml_worker
-pip install -i https://mirror-pypi.runflare.com/simple fastapi uvicorn
+pip install fastapi uvicorn
 docker run -d -p 8000:8000 --name ml-worker ml-worker
 uvicorn ml_worker.main:app --host 0.0.0.0 --port 8000
+
+<!-- check npm registry -->
+
+docker run --rm node:20-alpine sh -c "npm view typescript version"

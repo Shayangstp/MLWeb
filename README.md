@@ -1,70 +1,82 @@
 # MLWeb
 
-MLWeb is a monorepo for file-based ML processing with three services:
-- `frontend` (Vite + React) for auth, uploads, and job tracking
-- `backend` (NestJS + TypeORM + MongoDB) for auth, jobs, and worker orchestration
-- `ml_worker` for model-processing execution
+MLWeb is a full-stack file-processing app:
+- `frontend` (Vite + React)
+- `backend` (NestJS + MongoDB + TypeORM runtime)
+- `ml_worker` (FastAPI long-running inference simulation)
 
-## Run with Docker Compose
+## Environment Modes
+
+- `./.env.dev`: local development values (localhost URLs)
+- `./.env.prod`: docker/container values (service-name URLs)
+- `./.env`: default values used by `docker compose` (production-style)
+
+Standardized variables:
+- `FRONTEND_PORT`, `BACKEND_PORT`, `ML_WORKER_PORT`
+- `BACKEND_URL`, `ML_WORKER_URL`, `VITE_API_BASE_URL`
+
+## Run Dev (No Docker)
+
+Keep these commands (unchanged):
+
+```bash
+# terminal 1 - ml worker
+uvicorn ml_worker.main:app --host 0.0.0.0 --port 8000
+
+# terminal 2 - backend
+cd backend
+npm start
+
+# terminal 3 - frontend
+cd frontend
+npm run dev
+```
+
+Dev URLs:
+- Frontend: `http://localhost:5173`
+- Backend: `http://localhost:3000`
+- ML worker: `http://localhost:8000`
+
+## Run Prod (Docker Compose)
 
 ```bash
 docker compose up --build
 ```
 
-Services:
+Prod URLs:
 - Frontend: `http://localhost:5173`
 - Backend: `http://localhost:3000`
-- ML Worker: `http://localhost:8000`
-- MongoDB: `mongodb://localhost:27017`
+- ML worker: `http://localhost:8000`
 
-## Frontend `/api` Proxy
+Stop and clean:
 
-In development, frontend API calls use relative `/api` paths. Vite proxies `/api` to `http://backend:3000` inside Docker network (`frontend/vite.config.ts`).
-
-## Environment Variables
-
-Backend (`backend/.env`):
-- `PORT`
-- `MONGO_URI`
-- `ML_WORKER_URL`
-- `UPLOADS_DIR`
-- `JWT_SECRET`
-- `JWT_EXPIRES_IN`
-- `WORKER_ENABLED`
-- `WORKER_GLOBAL_LOCK_MS`
-- `WORKER_JOB_LOCK_MS`
-
-Frontend:
-- Frontend uses relative `/api` and does not require API base env var in Docker dev mode.
-
-## Job Lifecycle and Global Lock
-
-Job states:
-- `queued` -> `processing` -> `succeeded` or `failed`
-
-Worker loop (every 1 second):
-1. Acquire global lock in `worker_locks` when previous lock is expired.
-2. Atomically claim one `queued` job and mark it `processing`.
-3. Call ML worker `/process` with job payload.
-4. Mark job `succeeded`, or requeue/`failed` based on attempts.
-5. Release global lock.
-
-On backend startup, stale `processing` jobs with expired lock are recovered to `queued`.
-
-## Lint and Tests
-
-Backend:
 ```bash
-cd backend
-npm ci
-npm run lint
-npm run test
+docker compose down -v
 ```
 
-Frontend:
+## Root Developer Commands
+
+A root `Makefile` is included:
+
 ```bash
-cd frontend
-npm ci
-npm run lint
-npm run build
+make dev   # start backend + frontend locally (run ml_worker separately)
+make prod  # docker compose up --build
+make down  # docker compose down -v
+make urls  # print service URLs
 ```
+
+## Networking Notes
+
+- Frontend uses `VITE_API_BASE_URL`.
+  - Dev default: `http://localhost:3000/api`
+  - Docker default: `/api` (nginx in frontend container proxies to backend service)
+- Backend uses `ML_WORKER_URL`.
+  - Dev: `http://localhost:8000`
+  - Docker: `http://ml-worker:8000`
+- Backend CORS is controlled with `CORS_ORIGIN` (supports comma-separated origins).
+
+## End-to-End Smoke Test
+
+1. Open frontend URL and register/login.
+2. Upload a file on `/jobs`.
+3. Confirm job appears as `queued` -> `processing` -> `succeeded` or `failed`.
